@@ -50,6 +50,13 @@
       "when": 1793818587705,
       "tag": "0006_registrar_reporte_slug_nulo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795891836097,
+      "tag": "0007_reportes_viaje_privados",
+      "breakpoints": true
     }
   ]
 }

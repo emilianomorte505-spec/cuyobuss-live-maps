@@ -101,9 +101,8 @@ async function horariosDeLaBase(stop: Stop): Promise<Map<string, Horarios> | nul
 
 /** Desvíos vigentes avisados por pasajeros a bordo, por línea. */
 async function desviosVigentes(): Promise<Map<string, number>> {
-  const db = clientePublico();
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const mapa = new Map<string, number>();
-  if (!db) return mapa;
 
   const desde = new Date(Date.now() - VIGENCIA_REPORTE_MIN * 60_000).toISOString();
   const { data, error } = await db
