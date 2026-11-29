@@ -119,6 +119,45 @@ export type Database = {
         }
         Relationships: []
       }
+      pagos: {
+        Row: {
+          created_at: string
+          estado: string
+          id: string
+          intento: number
+          llave: string
+          moneda: string
+          monto: number
+          mp_pago_id: string | null
+          preferencia_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          estado?: string
+          id?: string
+          intento?: number
+          llave: string
+          moneda?: string
+          monto: number
+          mp_pago_id?: string | null
+          preferencia_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          estado?: string
+          id?: string
+          intento?: number
+          llave?: string
+          moneda?: string
+          monto?: number
+          mp_pago_id?: string | null
+          preferencia_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       paradas: {
         Row: {
           code: string
@@ -292,6 +331,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirmar_pago_aprobado: {
+        Args: {
+          p_email?: string
+          p_monto: number
+          p_mp_payment_id: string
+          p_nombre?: string
+          p_pago_id: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

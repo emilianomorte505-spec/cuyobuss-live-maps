@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CuyobussLogo } from "./CuyobussLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { getArrivals, reportarViaje } from "@/lib/arrivals.functions";
-import { estadoAcceso, iniciarPago, paseMayor } from "@/lib/acceso.functions";
+import { confirmarPago, estadoAcceso, iniciarPago, paseMayor } from "@/lib/acceso.functions";
 import { arribosBase, type Arrival, type Stop } from "@/lib/stops";
 import { huellaDispositivo } from "@/lib/huella";
 import { DestinationMap } from "./DestinationMap";
@@ -19,8 +19,11 @@ export function StopPage({ stop }: { stop: Stop }) {
   const pedirPase = useServerFn(paseMayor);
   const consultarEstado = useServerFn(estadoAcceso);
   const pagar = useServerFn(iniciarPago);
+  const confirmar = useServerFn(confirmarPago);
   const [llave, setLlave] = useState<string | null>(null);
-  const [modoPrueba, setModoPrueba] = useState(false);
+  const [pagoId, setPagoId] = useState<string | null>(null);
+  const [mensajePago, setMensajePago] = useState<string | null>(null);
+  const [verificandoPago, setVerificandoPago] = useState(false);
   const [pagando, setPagando] = useState(false);
   const [huella, setHuella] = useState<string | null>(null);
   const [vigente, setVigente] = useState(false);
@@ -48,17 +51,52 @@ export function StopPage({ stop }: { stop: Stop }) {
   async function empezarPago() {
     if (!llave) return;
     setPagando(true);
+    setMensajePago(null);
     try {
       const r = await pagar({ data: { llave, volverA: window.location.href } });
-      if (r.tipo === "redirigir") window.location.href = r.url;
-      else if (r.tipo === "activado") setPaywallOpen(false);
-      else alert(r.mensaje);
+      if (r.tipo === "redirigir") {
+        localStorage.setItem("cuyobuss_pago_pendiente", r.pagoId);
+        setPagoId(r.pagoId);
+        window.location.href = r.url;
+      } else {
+        setMensajePago(r.mensaje);
+      }
     } catch {
-      alert("No pudimos iniciar el pago. Probá de nuevo.");
+      setMensajePago("No pudimos iniciar el pago. Probá de nuevo.");
     } finally {
       setPagando(false);
     }
   }
+
+  const verificarPago = useCallback(
+    async (id: string) => {
+      if (!llave) return;
+      try {
+        const r = await confirmar({ data: { llave, pagoId: id } });
+        if (r.estado === "pagado") {
+          localStorage.removeItem("cuyobuss_pago_pendiente");
+          setVigente(true);
+          setPaywallOpen(false);
+          setPagoId(null);
+          setMensajePago(null);
+          const url = new URL(window.location.href);
+          url.searchParams.delete("pago");
+          window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+        } else if (r.estado === "rechazado") {
+          setMensajePago("El pago no se completó. Podés intentarlo de nuevo.");
+        } else if (r.estado === "reembolsado") {
+          setMensajePago("Este pago fue devuelto. Necesitás un nuevo pago para activar el pase.");
+        } else if (r.estado === "revision") {
+          setMensajePago("Estamos revisando este pago. Todavía no actives otro.");
+        } else {
+          setMensajePago("Todavía no figura acreditado. Se activará solo cuando Mercado Pago lo confirme.");
+        }
+      } catch {
+        setMensajePago("No pudimos verificar el pago. Lo intentaremos otra vez.");
+      }
+    },
+    [llave, confirmar],
+  );
 
   // Llave única por celular: sin cuentas ni contraseñas.
   useEffect(() => {
@@ -75,6 +113,31 @@ export function StopPage({ stop }: { stop: Stop }) {
   }, []);
 
   useEffect(() => {
+    if (!llave) return;
+    const enUrl = new URLSearchParams(window.location.search).get("pago");
+    const guardado = localStorage.getItem("cuyobuss_pago_pendiente");
+    const id = enUrl ?? guardado;
+    if (id && /^[0-9a-f-]{36}$/i.test(id)) setPagoId(id);
+  }, [llave]);
+
+  useEffect(() => {
+    if (!llave || !pagoId || vigente) return;
+    let activo = true;
+    let intentos = 0;
+    const revisar = () => {
+      if (!activo || intentos >= 12) return;
+      intentos += 1;
+      void verificarPago(pagoId);
+    };
+    revisar();
+    const intervalo = setInterval(revisar, 5000);
+    return () => {
+      activo = false;
+      clearInterval(intervalo);
+    };
+  }, [llave, pagoId, vigente, verificarPago]);
+
+  useEffect(() => {
     if (!llave || huella === null) return;
     let activo = true;
     const revisar = () =>
@@ -84,7 +147,6 @@ export function StopPage({ stop }: { stop: Stop }) {
           try {
             localStorage.setItem("cuyobuss_estado", JSON.stringify({ vigente: e.vigente }));
           } catch {}
-          setModoPrueba(e.modoPrueba);
           setVigente(e.vigente);
           setFinPrueba(e.pruebaRestante > 0 ? Date.now() + e.pruebaRestante * 1000 : null);
           setPaywallOpen(!e.vigente && e.pruebaRestante <= 0);
@@ -349,7 +411,20 @@ export function StopPage({ stop }: { stop: Stop }) {
             <button className="btn" disabled={pagando || !llave} onClick={() => void empezarPago()}>
               {pagando ? "Abriendo Mercado Pago…" : "Pagar con Mercado Pago"}
             </button>
-            {modoPrueba && <p className="cancel">Modo prueba: el pago se aprueba solo, sin cobrar.</p>}
+            {mensajePago && <p className="auth-msg" role="status">{mensajePago}</p>}
+            {pagoId && !vigente && (
+              <button
+                className="secondary"
+                disabled={verificandoPago}
+                onClick={async () => {
+                  setVerificandoPago(true);
+                  await verificarPago(pagoId);
+                  setVerificandoPago(false);
+                }}
+              >
+                {verificandoPago ? "Verificando…" : "Ya pagué · verificar ahora"}
+              </button>
+            )}
             <button className="secondary" onClick={() => setJubiladoAbierto((v) => !v)}>
               Mayores de 57 o jubilados · Pase gratuito
             </button>

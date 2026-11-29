@@ -1,13 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cuilDesdeDni, cuilValido, dniValido } from "./jubilados.functions";
+import { mercadoPago, confirmarPagoPorId, type PagoMercadoPago } from "./mercadopago.server";
+import { urlsDePago } from "./pagos";
 
 export const PRECIO_MENSUAL = 1500;
-const DIAS = 30;
 
 const llaveOk = (v: unknown) => {
   const s = String(v ?? "");
   if (!/^[a-zA-Z0-9-]{20,64}$/.test(s)) throw new Error("Llave inválida");
+  return s;
+};
+
+const pagoOk = (v: unknown) => {
+  const s = String(v ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(s)) throw new Error("Pago inválido");
   return s;
 };
 
@@ -88,58 +95,104 @@ export const estadoAcceso = createServerFn({ method: "POST" })
       pruebaRestante,
       vence: c?.vence ?? null,
       origen: c?.origen ?? null,
-      modoPrueba: !process.env["MERCADOPAGO_ACCESS_TOKEN"],
+      modoPrueba: !process.env["MERCADOPAGO_CONNECTION_KEY"],
     };
   });
 
-/** Inicia el pago. Sin Mercado Pago vinculado, simula un cobro aprobado (modo prueba). */
+/** Crea un Checkout Pro propio para este pasajero. Nunca activa un pase sin pago confirmado. */
 export const iniciarPago = createServerFn({ method: "POST" })
   .inputValidator((i: { llave: string; volverA: string }) => ({
     llave: llaveOk(i?.llave),
     volverA: String(i?.volverA ?? "").slice(0, 500),
   }))
   .handler(async ({ data }) => {
-    const token = process.env["MERCADOPAGO_ACCESS_TOKEN"];
-    const db = await admin();
-    data = { ...data, llave: await llaveEfectiva(data.llave) };
-
-    if (!token) {
-      const vence = new Date(Date.now() + DIAS * 86400000).toISOString();
-      const { error } = await db.from("clientes").upsert(
-        {
-          llave: data.llave,
-          origen: "prueba",
-          nombre: "Cliente de prueba",
-          monto: PRECIO_MENSUAL,
-          pagado_en: new Date().toISOString(),
-          vence,
-        },
-        { onConflict: "llave" },
-      );
-      if (error) return { tipo: "error" as const, mensaje: "No pudimos activar el pase." };
-      return { tipo: "activado" as const };
+    if (!process.env["LOVABLE_API_KEY"] || !process.env["MERCADOPAGO_CONNECTION_KEY"]) {
+      return { tipo: "error" as const, mensaje: "El cobro todavía no está disponible. Probá en unos minutos." };
     }
 
-    const origen = new URL(data.volverA).origin;
-    const r = await fetch("https://api.mercadopago.com/checkout/preferences", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: [
-          { title: "Cuyobuss · Pase mensual", quantity: 1, currency_id: "ARS", unit_price: PRECIO_MENSUAL },
-        ],
-        external_reference: data.llave,
-        back_urls: { success: data.volverA, failure: data.volverA, pending: data.volverA },
-        auto_return: "approved",
-        notification_url: `${origen}/api/public/mercadopago`,
-      }),
-    });
-    if (!r.ok) {
-      console.error("Mercado Pago preferencia", r.status, await r.text());
+    const db = await admin();
+    const llave = await llaveEfectiva(data.llave);
+    const { data: orden, error: errorOrden } = await db
+      .from("pagos")
+      .insert({ llave, monto: PRECIO_MENSUAL, moneda: "ARS" })
+      .select("id")
+      .single();
+    if (errorOrden || !orden) {
+      console.error("No se pudo crear el pedido", errorOrden);
+      return { tipo: "error" as const, mensaje: "No pudimos preparar el pago. Probá de nuevo." };
+    }
+
+    const urls = urlsDePago(data.volverA, orden.id);
+    try {
+      const preferencia = await mercadoPago<{ id: string; init_point: string }>(
+        "/checkout/preferences",
+        {
+          method: "POST",
+          idempotencyKey: `pago-${orden.id}-1`,
+          body: {
+            items: [
+              {
+                title: "Cuyobuss · Pase mensual",
+                quantity: 1,
+                currency_id: "ARS",
+                unit_price: PRECIO_MENSUAL,
+              },
+            ],
+            external_reference: orden.id,
+            back_urls: { success: urls.retorno, failure: urls.retorno, pending: urls.retorno },
+            auto_return: "approved",
+            notification_url: urls.notificacion,
+          },
+        },
+      );
+      const { error } = await db
+        .from("pagos")
+        .update({ preferencia_id: preferencia.id })
+        .eq("id", orden.id)
+        .eq("estado", "pending");
+      if (error) throw new Error(error.message);
+      return { tipo: "redirigir" as const, url: preferencia.init_point, pagoId: orden.id };
+    } catch (error) {
+      console.error("No se pudo crear el checkout", error);
+      await db.from("pagos").update({ estado: "error" }).eq("id", orden.id).eq("estado", "pending");
       return { tipo: "error" as const, mensaje: "Mercado Pago no respondió. Probá de nuevo." };
     }
-    const pref = (await r.json()) as { init_point: string };
-    return { tipo: "redirigir" as const, url: pref.init_point };
+  });
+
+/** Verifica al volver del checkout o cuando el pasajero toca “Ya pagué”. */
+export const confirmarPago = createServerFn({ method: "POST" })
+  .inputValidator((i: { llave: string; pagoId: string }) => ({
+    llave: llaveOk(i?.llave),
+    pagoId: pagoOk(i?.pagoId),
+  }))
+  .handler(async ({ data }) => {
+    const db = await admin();
+    const llave = await llaveEfectiva(data.llave);
+    const { data: orden, error } = await db
+      .from("pagos")
+      .select("id, llave, estado, mp_pago_id")
+      .eq("id", data.pagoId)
+      .maybeSingle();
+    if (error || !orden || orden.llave !== llave) return { estado: "desconocido" as const };
+    if (orden.estado === "paid") return { estado: "pagado" as const };
+    if (orden.estado === "review") return { estado: "revision" as const };
+    if (orden.mp_pago_id) return confirmarPagoPorId(orden.mp_pago_id);
+
+    const query = new URLSearchParams({
+      external_reference: orden.id,
+      sort: "date_created",
+      criteria: "desc",
+    });
+    const resultado = await mercadoPago<{ results?: PagoMercadoPago[] }>(
+      `/v1/payments/search?${query.toString()}`,
+    );
+    const aprobado = resultado.results?.find((p) => p.status === "approved" && p.id != null);
+    if (aprobado) return confirmarPagoPorId(String(aprobado.id));
+    const ultimo = resultado.results?.[0];
+    if (ultimo && !["pending", "in_process", "authorized"].includes(ultimo.status)) {
+      return { estado: "rechazado" as const };
+    }
+    return { estado: "pendiente" as const };
   });
 
 /** Pase gratuito para mayores de 57 sin crear cuenta. */
@@ -185,5 +238,5 @@ export const listarClientes = createServerFn({ method: "GET" })
       .select("id, email, nombre, origen, documento, monto, pagado_en, vence")
       .order("pagado_en", { ascending: false })
       .limit(1000);
-    return { clientes: data ?? [], modoPrueba: !process.env["MERCADOPAGO_ACCESS_TOKEN"] };
+    return { clientes: data ?? [], modoPrueba: !process.env["MERCADOPAGO_CONNECTION_KEY"] };
   });
