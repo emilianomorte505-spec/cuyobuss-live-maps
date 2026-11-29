@@ -22,7 +22,7 @@
 * **Backend & Base de Datos:** PostgreSQL en la nube con **Row Level Security (RLS)** y funciones RPC en servidor (`createServerFn`).
 * **Autenticación:** Autenticación por correo y contraseña con sesión persistente (el usuario solo inicia sesión una vez en su dispositivo).
 * **APIs Externas:** Google Maps Transit API (con filtrado geográfico estricto a 45 metros de poste) y motor de planillas oficiales RedTulum.
-* **Monetización:** Arquitectura de paywall integrada para suscripción mensual ($1.500 ARS/mes) lista para pasarela de pagos (Mercado Pago).
+* **Monetización:** Arquitectura de paywall integrada para suscripción mensual ($1.600 ARS/mes) lista para pasarela de pagos (Mercado Pago).
 
 ---
 

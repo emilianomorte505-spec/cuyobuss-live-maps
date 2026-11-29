@@ -15,4 +15,4 @@
 - [x] Listado de clientes y cobros para el admin
 - [x] Cuenta real de Mercado Pago vinculada; la activación sin cobro quedó eliminada
 - [x] Internet en paradas estratégicas: modo sin internet (celular guarda las paradas visitadas y sus horarios)
-- [ ] WiFi Cuyobuss: internet compartido con vecinos, acceso solo para quien tenga el pase de $1.500 (portal de conexión + autorización automática desde la app)
+- [ ] WiFi Cuyobuss: internet compartido con vecinos, acceso solo para quien tenga el pase de $1.600 (portal de conexión + autorización automática desde la app)
