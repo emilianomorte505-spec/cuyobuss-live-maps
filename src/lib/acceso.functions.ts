@@ -5,6 +5,7 @@ import { mercadoPago, confirmarPagoPorId, type PagoMercadoPago } from "./mercado
 import { urlsDePago } from "./pagos";
 
 export const PRECIO_MENSUAL = 1600;
+export const CUPO_MAYORES_POR_DIA = 12;
 
 const llaveOk = (v: unknown) => {
   const s = String(v ?? "");
@@ -214,6 +215,19 @@ export const paseMayor = createServerFn({ method: "POST" })
     const { data: previo } = await db.from("clientes").select("llave").eq("documento", cuil).maybeSingle();
     if (previo && previo.llave !== data.llave) {
       return { ok: false as const, motivo: "Ese documento ya tiene un pase asignado en otro teléfono." };
+    }
+    if (!previo) {
+      // Cupo diario en hora de Argentina (UTC-3).
+      const ahora = new Date(Date.now() - 3 * 3600000);
+      const inicioDia = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate(), 3)).toISOString();
+      const { count } = await db
+        .from("clientes")
+        .select("id", { count: "exact", head: true })
+        .eq("origen", "mayor57")
+        .gte("pagado_en", inicioDia);
+      if ((count ?? 0) >= CUPO_MAYORES_POR_DIA) {
+        return { ok: false as const, motivo: "Hoy ya se entregaron los 12 pases gratuitos del día. Probá mañana." };
+      }
     }
     const vence = new Date(Date.now() + 365 * 86400000).toISOString();
     const { error } = await db.from("clientes").upsert(
