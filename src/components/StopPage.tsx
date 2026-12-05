@@ -379,7 +379,7 @@ export function StopPage({ stop }: { stop: Stop }) {
           <section className="plan">
             <div className="plan-label">Acceso completo</div>
             <div className="price">
-              $1.600 <small>ARS / mes</small>
+              $1.300 <small>ARS / mes</small>
             </div>
             <p className="cancel">Cancelá cuando quieras, sin permanencia.</p>
             <ul className="benefits">

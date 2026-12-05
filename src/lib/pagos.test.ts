@@ -2,24 +2,24 @@ import { describe, test } from "node:test";
 import { strictEqual } from "node:assert";
 import { importeYMonedaCoinciden, urlsDePago } from "./pagos";
 
-describe("Cobro del pase de $1.600", () => {
-  test("acepta exactamente $1.600 ARS", () => {
+describe("Cobro del pase de $1.300", () => {
+  test("acepta exactamente $1.300 ARS", () => {
     strictEqual(
-      importeYMonedaCoinciden({ transaction_amount: 1600, currency_id: "ARS" }, 1600, "ARS"),
+      importeYMonedaCoinciden({ transaction_amount: 1300, currency_id: "ARS" }, 1300, "ARS"),
       true,
     );
   });
 
   test("no activa el pase con un importe menor", () => {
     strictEqual(
-      importeYMonedaCoinciden({ transaction_amount: 1500, currency_id: "ARS" }, 1600, "ARS"),
+      importeYMonedaCoinciden({ transaction_amount: 1200, currency_id: "ARS" }, 1300, "ARS"),
       false,
     );
   });
 
   test("no activa el pase con otra moneda", () => {
     strictEqual(
-      importeYMonedaCoinciden({ transaction_amount: 1600, currency_id: "USD" }, 1600, "ARS"),
+      importeYMonedaCoinciden({ transaction_amount: 1300, currency_id: "USD" }, 1300, "ARS"),
       false,
     );
   });

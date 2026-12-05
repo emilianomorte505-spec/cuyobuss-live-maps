@@ -4,7 +4,7 @@ import { cuilDesdeDni, cuilValido, dniValido } from "./jubilados.functions";
 import { mercadoPago, confirmarPagoPorId, type PagoMercadoPago } from "./mercadopago.server";
 import { urlsDePago } from "./pagos";
 
-export const PRECIO_MENSUAL = 1600;
+export const PRECIO_MENSUAL = 1300;
 export const CUPO_MAYORES_POR_DIA = 12;
 
 const llaveOk = (v: unknown) => {
