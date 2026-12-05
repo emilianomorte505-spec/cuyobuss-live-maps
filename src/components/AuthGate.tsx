@@ -143,7 +143,7 @@ function AuthForm({ onPaseActivado }: { onPaseActivado: () => void }) {
         </h1>
         <p className="auth-sub">
           {modo === "crear"
-            ? "Creá tu cuenta y probá 30 segundos gratis. Después, activá tu pase."
+            ? "Creá tu cuenta y probá 15 segundos gratis. Después, activá tu pase."
             : "Con tu correo y una contraseña alcanza."}
         </p>
 
