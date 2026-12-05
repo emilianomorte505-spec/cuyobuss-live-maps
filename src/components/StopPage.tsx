@@ -381,6 +381,7 @@ export function StopPage({ stop }: { stop: Stop }) {
             <div className="price">
               $1.300 <small>ARS / mes</small>
             </div>
+            <p className="price-note">Menos que un pasaje al mes.</p>
             <p className="cancel">Cancelá cuando quieras, sin permanencia.</p>
             <ul className="benefits">
               <li>

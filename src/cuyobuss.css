@@ -103,3 +103,4 @@ main{width:min(calc(100% - 40px),680px);margin:auto;padding:62px 0 80px}.eyebrow
   .is-scrambling .scramble-original{visibility:visible}
   .scramble-cipher{display:none}
 }
+.price-note{display:inline-block;margin-top:10px;padding:7px 13px;border-radius:999px;background:var(--success-soft);color:var(--success);font:700 13px "DM Sans";letter-spacing:.2px}
