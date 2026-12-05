@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { estadoAcceso, paseMayor } from "@/lib/acceso.functions";
 import { CuyobussLogo } from "./CuyobussLogo";
+import { watchSavedSession } from "@/lib/saved-session";
+import { Button } from "./ui/button";
 
 function llaveDelDispositivo() {
   let llave = localStorage.getItem("cuyobuss_llave");
@@ -19,21 +21,37 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [paseDispositivo, setPaseDispositivo] = useState(false);
   const [cargando, setCargando] = useState(true);
+  const [errorSesion, setErrorSesion] = useState(false);
+  const [intento, setIntento] = useState(0);
   const consultarEstado = useServerFn(estadoAcceso);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_evento, sesion) => {
-      setSession(sesion);
-      setCargando(false);
-    });
-    supabase.auth.getSession().then(({ data: { session: sesion } }) => {
-      setSession(sesion);
-      consultarEstado({ data: { llave: llaveDelDispositivo() } })
+    let activo = true;
+    setErrorSesion(false);
+    setCargando(true);
+    const detener = watchSavedSession(supabase.auth, {
+      session: setSession,
+      error: () => setErrorSesion(true),
+      ready: () => {
+        void consultarEstado({ data: { llave: llaveDelDispositivo() } })
         .then((estado) => setPaseDispositivo(estado.vigente))
-        .finally(() => setCargando(false));
+        .catch(() => {})
+        .finally(() => { if (activo) setCargando(false); });
+      },
     });
-    return () => data.subscription.unsubscribe();
-  }, []);
+    return () => { activo = false; detener(); };
+  }, [consultarEstado, intento]);
+
+  if (errorSesion) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-card" role="alert">
+          <p className="auth-msg">No pudimos recuperar tu cuenta. Revisá tu conexión y probá de nuevo.</p>
+          <Button type="button" onClick={() => setIntento(valor => valor + 1)}>Reintentar</Button>
+        </div>
+      </div>
+    );
+  }
 
   if (cargando) {
     return (
