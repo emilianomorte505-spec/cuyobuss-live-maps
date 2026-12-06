@@ -9,6 +9,8 @@ import { arribosBase, type Arrival, type Stop } from "@/lib/stops";
 import { huellaDispositivo } from "@/lib/huella";
 import { DestinationMap } from "./DestinationMap";
 import { NeonText, ScrambleText } from "./AnimatedText";
+import { tiempoDePrueba } from "@/lib/prueba";
+import { Button } from "./ui/button";
 
 export function StopPage({ stop }: { stop: Stop }) {
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -148,6 +150,7 @@ export function StopPage({ stop }: { stop: Stop }) {
             localStorage.setItem("cuyobuss_estado", JSON.stringify({ vigente: e.vigente }));
           } catch {}
           setVigente(e.vigente);
+          setAhora(e.pruebaRestante);
           setFinPrueba(e.pruebaRestante > 0 ? Date.now() + e.pruebaRestante * 1000 : null);
           setPaywallOpen(!e.vigente && e.pruebaRestante <= 0);
         })
@@ -177,7 +180,7 @@ export function StopPage({ stop }: { stop: Stop }) {
   useEffect(() => {
     if (vigente || !finPrueba) return;
     const t = setInterval(() => {
-      const r = Math.max(0, Math.round((finPrueba - Date.now()) / 1000));
+      const r = Math.max(0, Math.ceil((finPrueba - Date.now()) / 1000));
       setAhora(r);
       if (r <= 0) setPaywallOpen(true);
     }, 1000);
@@ -258,15 +261,14 @@ export function StopPage({ stop }: { stop: Stop }) {
         <main>
           {restante > 0 && (
             <div className="trial-notice" role="status">
-              ⏱ Prueba de cortesía: te quedan {Math.floor(restante / 60)}:
-              {String(restante % 60).padStart(2, "0")} min ·{" "}
-              <button
+              <span><strong>Prueba de 9 días gratis</strong> · Te quedan {tiempoDePrueba(restante)}.</span>
+              <Button
                 type="button"
                 className="logout trial-action"
                 onClick={() => setPaywallOpen(true)}
               >
                 Activar pase
-              </button>
+              </Button>
             </div>
           )}
           <div className="eyebrow">Tu parada actual</div>
@@ -378,6 +380,9 @@ export function StopPage({ stop }: { stop: Stop }) {
 
           <section className="plan">
             <div className="plan-label">Acceso completo</div>
+            {!vigente && restante <= 0 && (
+              <p className="trial-ended">Terminó tu prueba gratuita de 9 días. Activá tu pase para seguir usando Cuyobuss.</p>
+            )}
             <div className="price">
               $1.300 <small>ARS / mes</small>
             </div>
@@ -412,6 +417,9 @@ export function StopPage({ stop }: { stop: Stop }) {
             <button className="btn" disabled={pagando || !llave} onClick={() => void empezarPago()}>
               {pagando ? "Abriendo Mercado Pago…" : "Pagar con Mercado Pago"}
             </button>
+            {restante > 0 && (
+              <Button className="secondary" onClick={() => setPaywallOpen(false)}>Continuar mi prueba gratis</Button>
+            )}
             {mensajePago && <p className="auth-msg" role="status">{mensajePago}</p>}
             {pagoId && !vigente && (
               <button

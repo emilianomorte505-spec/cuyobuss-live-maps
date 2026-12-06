@@ -1,5 +1,7 @@
 # Roadmap Cuyobuss
 
+- [x] Prueba gratuita de 9 días por cuenta, invitación visible al registrarse y pago solicitado al finalizar sin cobro automático
+
 - [x] Efectos de texto al abrir una parada y al mostrar el pago, legibles en celulares y sin movimiento cuando el pasajero lo solicita
 
 - [x] Mapa debajo de los arribos para buscar destino y consultar líneas desde la parada actual (Google Maps pendiente de validar en la dirección pública)

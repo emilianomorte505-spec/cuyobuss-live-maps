@@ -104,3 +104,11 @@ main{width:min(calc(100% - 40px),680px);margin:auto;padding:62px 0 80px}.eyebrow
   .scramble-cipher{display:none}
 }
 .price-note{display:inline-block;margin-top:10px;padding:7px 13px;border-radius:999px;background:var(--success-soft);color:var(--success);font:700 13px "DM Sans";letter-spacing:.2px}
+.trial-invitation{display:grid;gap:6px;margin-top:18px;padding:16px;border-left:4px solid var(--success);background:var(--success-soft);color:var(--success);border-radius:8px;letter-spacing:0}
+.trial-invitation strong{font:800 21px/1.2 Manrope,sans-serif}
+.trial-invitation span{font-size:13px;line-height:1.45}
+.auth-sub{line-height:1.5}
+.auth-btn{height:auto;min-height:48px;white-space:normal}
+.trial-notice{flex-wrap:wrap;padding:12px 14px;border:1px solid var(--success);border-radius:8px;background:var(--success-soft);color:var(--success);line-height:1.5}
+.trial-notice .trial-action{height:auto;padding:4px 0;color:var(--success);white-space:normal}
+.trial-ended{margin-top:12px;padding:12px;border-radius:8px;background:var(--warning-soft);color:var(--warning);font-size:14px;line-height:1.5;font-weight:700}

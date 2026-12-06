@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cuilDesdeDni, cuilValido, dniValido } from "./jubilados.functions";
 import { mercadoPago, confirmarPagoPorId, type PagoMercadoPago } from "./mercadopago.server";
 import { urlsDePago } from "./pagos";
+import { segundosDePruebaRestantes } from "./prueba";
 
 export const PRECIO_MENSUAL = 1300;
 export const CUPO_MAYORES_POR_DIA = 12;
@@ -39,7 +40,6 @@ async function llaveEfectiva(llave: string) {
   return (await llaveDeCuenta()) ?? llave;
 }
 
-export const PRUEBA_SEGUNDOS = 15;
 const CUPO_POR_HUELLA = 3;
 
 /** Pase vigente de la cuenta o del celular; si no, una única prueba de cortesía por cuenta. */
@@ -89,7 +89,7 @@ export const estadoAcceso = createServerFn({ method: "POST" })
           inicio = 0;
         }
       }
-      pruebaRestante = Math.max(0, Math.round(PRUEBA_SEGUNDOS - (Date.now() - inicio) / 1000));
+      pruebaRestante = segundosDePruebaRestantes(inicio, Date.now());
     }
     return {
       vigente,
