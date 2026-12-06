@@ -1,12 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { cuilDesdeDni, cuilValido, dniValido } from "./jubilados.functions";
 import { mercadoPago, confirmarPagoPorId, type PagoMercadoPago } from "./mercadopago.server";
 import { urlsDePago } from "./pagos";
 import { segundosDePruebaRestantes } from "./prueba";
 
 export const PRECIO_MENSUAL = 1300;
-export const CUPO_MAYORES_POR_DIA = 12;
 
 const llaveOk = (v: unknown) => {
   const s = String(v ?? "");
@@ -194,48 +192,6 @@ export const confirmarPago = createServerFn({ method: "POST" })
       return { estado: "rechazado" as const };
     }
     return { estado: "pendiente" as const };
-  });
-
-/** Pase gratuito para mayores de 57 sin crear cuenta. */
-export const paseMayor = createServerFn({ method: "POST" })
-  .inputValidator((i: { llave: string; documento: string }) => ({
-    llave: llaveOk(i?.llave),
-    documento: String(i?.documento ?? "").replace(/\D/g, "").slice(0, 11),
-  }))
-  .handler(async ({ data }) => {
-    const doc = data.documento;
-    let cuil: string | null = null;
-    if (doc.length === 11) cuil = cuilValido(doc) ? doc : null;
-    else if (dniValido(doc)) cuil = cuilDesdeDni(doc);
-    if (!cuil) return { ok: false as const, motivo: "Ese DNI o CUIL no es válido. Revisá los números." };
-    if (Number(cuil.slice(2, 10)) > 21_500_000) {
-      return { ok: false as const, motivo: "El beneficio es para mayores de 57 años según tu DNI." };
-    }
-    const db = await admin();
-    const { data: previo } = await db.from("clientes").select("llave").eq("documento", cuil).maybeSingle();
-    if (previo && previo.llave !== data.llave) {
-      return { ok: false as const, motivo: "Ese documento ya tiene un pase asignado en otro teléfono." };
-    }
-    if (!previo) {
-      // Cupo diario en hora de Argentina (UTC-3).
-      const ahora = new Date(Date.now() - 3 * 3600000);
-      const inicioDia = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate(), 3)).toISOString();
-      const { count } = await db
-        .from("clientes")
-        .select("id", { count: "exact", head: true })
-        .eq("origen", "mayor57")
-        .gte("pagado_en", inicioDia);
-      if ((count ?? 0) >= CUPO_MAYORES_POR_DIA) {
-        return { ok: false as const, motivo: "Hoy ya se entregaron los 12 pases gratuitos del día. Probá mañana." };
-      }
-    }
-    const vence = new Date(Date.now() + 365 * 86400000).toISOString();
-    const { error } = await db.from("clientes").upsert(
-      { llave: data.llave, origen: "mayor57", documento: cuil, monto: 0, pagado_en: new Date().toISOString(), vence },
-      { onConflict: "llave" },
-    );
-    if (error) return { ok: false as const, motivo: "No pudimos activar el pase. Probá de nuevo." };
-    return { ok: true as const };
   });
 
 /** Listado para el administrador. */

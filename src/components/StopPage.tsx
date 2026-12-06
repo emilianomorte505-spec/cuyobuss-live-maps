@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CuyobussLogo } from "./CuyobussLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { getArrivals, reportarViaje } from "@/lib/arrivals.functions";
-import { confirmarPago, estadoAcceso, iniciarPago, paseMayor } from "@/lib/acceso.functions";
+import { confirmarPago, estadoAcceso, iniciarPago } from "@/lib/acceso.functions";
 import { arribosBase, type Arrival, type Stop } from "@/lib/stops";
 import { huellaDispositivo } from "@/lib/huella";
 import { DestinationMap } from "./DestinationMap";
@@ -14,41 +14,18 @@ import { Button } from "./ui/button";
 
 export function StopPage({ stop }: { stop: Stop }) {
   const [paywallOpen, setPaywallOpen] = useState(false);
-  const [jubiladoAbierto, setJubiladoAbierto] = useState(false);
-  const [documento, setDocumento] = useState("");
-  const [jubiladoMsg, setJubiladoMsg] = useState<string | null>(null);
-  const [verificando, setVerificando] = useState(false);
-  const pedirPase = useServerFn(paseMayor);
+  const [verificandoPago, setVerificandoPago] = useState(false);
   const consultarEstado = useServerFn(estadoAcceso);
   const pagar = useServerFn(iniciarPago);
   const confirmar = useServerFn(confirmarPago);
   const [llave, setLlave] = useState<string | null>(null);
   const [pagoId, setPagoId] = useState<string | null>(null);
   const [mensajePago, setMensajePago] = useState<string | null>(null);
-  const [verificandoPago, setVerificandoPago] = useState(false);
   const [pagando, setPagando] = useState(false);
   const [huella, setHuella] = useState<string | null>(null);
   const [vigente, setVigente] = useState(false);
   const [finPrueba, setFinPrueba] = useState<number | null>(null);
   const [ahora, setAhora] = useState(0);
-
-  async function activarPaseJubilado() {
-    if (!llave) return;
-    setJubiladoMsg(null);
-    setVerificando(true);
-    try {
-      const r = await pedirPase({ data: { llave, documento } });
-      if (r.ok) {
-        setPaywallOpen(false);
-      } else {
-        setJubiladoMsg(r.motivo);
-      }
-    } catch {
-      setJubiladoMsg("No pudimos verificar el documento. Probá de nuevo.");
-    } finally {
-      setVerificando(false);
-    }
-  }
 
   async function empezarPago() {
     if (!llave) return;
@@ -433,40 +410,6 @@ export function StopPage({ stop }: { stop: Stop }) {
               >
                 {verificandoPago ? "Verificando…" : "Ya pagué · verificar ahora"}
               </button>
-            )}
-            <button className="secondary" onClick={() => setJubiladoAbierto((v) => !v)}>
-              Mayores de 57 o jubilados · Pase gratuito
-            </button>
-            {jubiladoAbierto && (
-              <div style={{ marginTop: 10 }}>
-                <label className="auth-label" htmlFor="doc-jubilado">
-                  Tu DNI o CUIL
-                </label>
-                <input
-                  id="doc-jubilado"
-                  className="auth-input"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={13}
-                  placeholder="Ej: 10234567"
-                  value={documento}
-                  onChange={(e) => setDocumento(e.target.value.replace(/\D/g, "").slice(0, 11))}
-                />
-                {jubiladoMsg && (
-                  <p className="auth-msg" style={{ color: "#a63a22" }} role="alert">
-                    {jubiladoMsg}
-                  </p>
-                )}
-                <button
-                  className="btn"
-                  disabled={verificando || documento.length < 7}
-                  style={{ width: "100%", opacity: verificando || documento.length < 7 ? 0.5 : 1 }}
-                  onClick={() => void activarPaseJubilado()}
-                >
-                  {verificando ? "Verificando…" : "Verificar y activar pase"}
-                </button>
-                <p className="cancel">Un solo pase por documento. Verificación automática.</p>
-              </div>
             )}
             <div className="secure">▣ Pago protegido · Acceso inmediato</div>
           </section>

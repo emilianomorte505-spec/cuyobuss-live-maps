@@ -7,6 +7,7 @@
 - [x] Mapa debajo de los arribos para buscar destino y consultar líneas desde la parada actual (Google Maps pendiente de validar en la dirección pública)
 
 - [x] Pase gratuito mayores de 57 (corte por número de DNI)
+- [x] Beneficio para mayores de 57 quitado del registro y de la pantalla de pago; los pases ya activados siguen vigentes hasta su vencimiento
 - [x] Acceso sin login en la parada (llave por celular)
 - [x] Pase gratuito para mayores de 57 visible y activable desde la creación de cuenta
 - [x] Creador de paradas exclusivo para administradores en /admin
