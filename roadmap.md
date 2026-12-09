@@ -1,6 +1,7 @@
 # Roadmap Cuyobuss
 
-- [x] Prueba gratuita de 9 días por cuenta, invitación visible al registrarse y pago solicitado al finalizar sin cobro automático
+- [x] Prueba gratuita de 9 días por cuenta, explicada después de iniciar sesión y sin promoción en el ingreso; pago solicitado al finalizar sin cobro automático
+- [x] Horarios actualizados desde Horarios_WordPad-2.zip: 942 combinaciones cambiadas y 8 nuevas; los días vacíos conservaron sus horarios
 
 - [x] Efectos de texto al abrir una parada y al mostrar el pago, legibles en celulares y sin movimiento cuando el pasajero lo solicita
 

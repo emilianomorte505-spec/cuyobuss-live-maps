@@ -118,14 +118,8 @@ function AuthForm() {
         <h1 className="auth-title">
           {modo === "entrar" ? "Entrá a tu cuenta" : "Creá tu cuenta"}
         </h1>
-        <div className="trial-invitation">
-          <strong>Prueba de 9 días gratis</strong>
-          <span>Conocé tus horarios y usá Cuyobuss todos los días.</span>
-        </div>
         <p className="auth-sub">
-          {modo === "crear"
-            ? "Creá tu cuenta y empezá sin pagar. Después de los 9 días, activá tu pase por $1.300 al mes. Sin cobro automático."
-            : "Tu prueba se guarda en tu cuenta. Entrá para continuar donde la dejaste."}
+          Horarios de colectivos de San Juan en tu celular. Entrá o creá tu cuenta para ver los próximos arribos desde tu parada.
         </p>
 
         <label className="auth-label" htmlFor="email">
@@ -160,7 +154,7 @@ function AuthForm() {
         {mensaje && <p className="auth-msg">{mensaje}</p>}
 
         <Button className="btn auth-btn" type="submit" disabled={enviando}>
-          {enviando ? "Un segundo…" : modo === "entrar" ? "Entrar" : "Probar 9 días gratis"}
+          {enviando ? "Un segundo…" : modo === "entrar" ? "Entrar" : "Crear cuenta"}
         </Button>
         <Button
           className="secondary"
