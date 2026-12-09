@@ -1,6 +1,6 @@
 /* Cuyobuss · guardián sin internet.
    Guarda cada parada visitada y sus recursos; sin señal muestra la última versión guardada. */
-const CACHE = "cuyobuss-v1";
+const CACHE = "cuyobuss-v2";
 const PRECACHE = ["/", "/favicon.ico"];
 
 self.addEventListener("install", (event) => {
@@ -30,6 +30,9 @@ self.addEventListener("fetch", (event) => {
   const mismaWeb = url.origin === self.location.origin;
   const esFuente = url.hostname.endsWith("fonts.googleapis.com") || url.hostname.endsWith("fonts.gstatic.com");
   if (!mismaWeb && !esFuente) return;
+
+  // Código de la app y consultas al servidor: siempre de la red, nunca una copia vieja.
+  if (mismaWeb && /^\/(src|@|node_modules|_serverFn|api)\b/.test(url.pathname)) return;
 
   const acepta = req.headers.get("accept") || "";
   const esNavegacion = req.mode === "navigate" || acepta.includes("text/html");

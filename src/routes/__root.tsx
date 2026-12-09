@@ -126,9 +126,26 @@ function RootComponent() {
 
   // Modo sin internet: guarda las paradas visitadas en el celular.
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (!("serviceWorker" in navigator)) return;
+    const host = window.location.hostname;
+    const esVistaPrevia =
+      import.meta.env.DEV ||
+      window.self !== window.top ||
+      host.includes("id-preview--") ||
+      host.endsWith("lovableproject.com") ||
+      host === "localhost";
+    if (esVistaPrevia) {
+      // En la vista previa la copia guardada dejaría la pantalla con una versión vieja.
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => regs.forEach((r) => r.unregister()))
+        .catch(() => {});
+      if ("caches" in window) {
+        caches.keys().then((k) => k.forEach((c) => caches.delete(c))).catch(() => {});
+      }
+      return;
     }
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
 
   return (
