@@ -29,6 +29,7 @@ export type Database = {
           updated_at: string
           vence: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           documento?: string | null
@@ -68,6 +69,7 @@ export type Database = {
           parada_slug: string | null
           sab: string[] | null
         }
+        ComputedFields: never
         Insert: {
           dom?: string[] | null
           linea?: string | null
@@ -97,6 +99,7 @@ export type Database = {
           parada_slug: string
           sab: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dom?: string[]
@@ -132,6 +135,7 @@ export type Database = {
           preferencia_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estado?: string
@@ -163,18 +167,19 @@ export type Database = {
           code: string
           created_at: string
           lat: number
-          lineas: Json
+          lineas: NonNullable<Json>
           lng: number
           nombre: string
           planilla: string | null
           sentido: string
           zona: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
           lat: number
-          lineas?: Json
+          lineas?: NonNullable<Json>
           lng: number
           nombre: string
           planilla?: string | null
@@ -185,7 +190,7 @@ export type Database = {
           code?: string
           created_at?: string
           lat?: number
-          lineas?: Json
+          lineas?: NonNullable<Json>
           lng?: number
           nombre?: string
           planilla?: string | null
@@ -205,6 +210,7 @@ export type Database = {
           usuario_id: string
           vence: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           created_at?: string
@@ -237,6 +243,7 @@ export type Database = {
           suscripcion_hasta: string | null
           ultimo_acceso: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -263,6 +270,7 @@ export type Database = {
           inicio: string
           llave: string
         }
+        ComputedFields: never
         Insert: {
           huella: string
           inicio?: string
@@ -286,6 +294,7 @@ export type Database = {
           stop_code: string
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           desvio_minutos?: number
@@ -314,6 +323,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
